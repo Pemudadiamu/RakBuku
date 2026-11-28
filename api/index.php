@@ -1,5 +1,9 @@
 <?php
 
+// Force SCRIPT_NAME and PHP_SELF to look like the public root index.php
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 // Prepare writable /tmp directories for serverless Laravel execution on Vercel
 $dirs = [
     '/tmp/storage/framework/views',
