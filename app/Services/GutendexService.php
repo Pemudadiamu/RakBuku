@@ -158,7 +158,7 @@ class GutendexService
             $bookRaw = $data['results'][0] ?? (isset($data['id']) ? $data : null);
 
             if (! $bookRaw) {
-                return null;
+                return $this->findInBundled($id);
             }
 
             $book = BookData::fromGutendex($bookRaw);
@@ -170,8 +170,41 @@ class GutendexService
             report($e);
             $providerFailed = true;
 
-            return null;
+            return $this->findInBundled($id);
         }
+    }
+
+    public function findInBundled(string $id): ?BookData
+    {
+        $bundled = $this->bundledPopular()['items'] ?? [];
+        foreach ($bundled as $b) {
+            if ($b->externalId === (string) $id) {
+                return $b;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Fallback to pre-bundled popular classics when external API is unreachable or rate-limited.
+     */
+    public function bundledPopular(): array
+    {
+        $file = resource_path('data/popular_books.json');
+        if (file_exists($file)) {
+            $data = json_decode(file_get_contents($file), true);
+            if (is_array($data) && ! empty($data)) {
+                return [
+                    'items' => array_map(fn (array $item) => BookData::fromArray($item), $data),
+                    'total' => count($data),
+                    'failed' => false,
+                    'fallback' => true,
+                ];
+            }
+        }
+
+        return ['items' => [], 'total' => null, 'failed' => true];
     }
 
     /**

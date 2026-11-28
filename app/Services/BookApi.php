@@ -13,7 +13,7 @@ class BookApi
 {
     public static function timeout(): int
     {
-        return (int) config('services.books.timeout', 10);
+        return (int) config('services.books.timeout', 5);
     }
 
     public static function cacheTtl(): int
@@ -23,17 +23,23 @@ class BookApi
 
     /**
      * Guzzle options shared by all provider requests.
-     *
-     * HTTP/2 is explicitly disabled: PHP's OpenSSL handshake over h2 gets
-     * silently tarpitted by some CDNs (Cloudflare/Gutendex), while HTTP/1.1
-     * succeeds immediately. shortcut: applies globally; revisit if a provider
-     * requires HTTP/2-only features.
      */
     public static function httpOptions(): array
     {
-        // 'version' => '1.1' is translated by Guzzle to CURLOPT_HTTP_VERSION.
-        // Do NOT pass raw curl constants here: Guzzle rejects them.
-        return ['version' => '1.1'];
+        $options = [
+            'version' => '1.1',
+            'headers' => [
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 RakBuku/1.0',
+                'Accept' => 'application/json, text/plain, */*',
+            ],
+        ];
+
+        $caBundle = resource_path('cacert.pem');
+        if (file_exists($caBundle)) {
+            $options['verify'] = $caBundle;
+        }
+
+        return $options;
     }
 
     /**
