@@ -10,7 +10,7 @@ auth.json
 /vendor
 
 # Compiled Assets & Storage
-/public/build
+# /public/build
 /public/hot
 /public/storage
 /public/fonts-manifest.dev.json
