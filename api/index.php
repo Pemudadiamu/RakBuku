@@ -1,8 +1,9 @@
 <?php
 
-// Force SCRIPT_NAME and PHP_SELF to look like the public root index.php
+// Force SCRIPT_NAME, PHP_SELF, and HTTPS scheme for Vercel Serverless
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['PHP_SELF'] = '/index.php';
+$_SERVER['HTTPS'] = 'on';
 
 // Prepare writable /tmp directories for serverless Laravel execution on Vercel
 $dirs = [
