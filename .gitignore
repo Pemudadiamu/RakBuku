@@ -1,0 +1,49 @@
+# Environment & Secret Configurations
+.env
+.env.backup
+.env.production
+.env.*.local
+auth.json
+
+# Dependencies
+/node_modules
+/vendor
+
+# Compiled Assets & Storage
+/public/build
+/public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+/storage/*.key
+/storage/pail
+
+# SQLite Temporary Files (keep database/database.sqlite for pre-seeded fullstack data)
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+
+# Vercel Serverless
+/.vercel
+
+# Logs, Cache & Testing
+*.log
+.phpunit.result.cache
+/.phpunit.cache
+
+# IDEs & Operating System Artifacts
+.DS_Store
+Thumbs.db
+/.idea
+/.vscode
+/.fleet
+/.codex
+/.cursor
+/.nova
+/.zed
+.phpactor.json
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+
+# Temporary Scratch Scripts
+test_*.php

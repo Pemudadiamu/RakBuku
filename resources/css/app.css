@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
+@import 'tailwindcss';
+
+@source '../../resources/views/**/*.blade.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Lora', Georgia, serif;
+
+    /* Casual pastel tokens */
+    --color-canvas: #F6EBDD;
+    --color-surface: #FFF8EF;
+    --color-ink: #33293A;
+    --color-muted: #5E5266;
+    --color-lavender: #A793D6;
+    --color-grape: #5B4696;
+    --color-coral: #E8907E;
+    --color-sage: #8FBF9F;
+    --color-butter: #EDC76A;
+    --color-sky: #85B6D6;
+    --color-night: #2B2533;
+    --color-night-ink: #EFE6F2;
+}
+
+body {
+    @apply bg-canvas text-ink font-sans antialiased selection:bg-lavender/40 selection:text-ink;
+}
+
+.reader-content {
+    @apply font-serif leading-relaxed sm:leading-loose tracking-normal;
+    word-break: break-word;
+}
+
+/* Accessible focus ring */
+*:focus-visible {
+    outline: 2px solid var(--color-grape);
+    outline-offset: 2px;
+}
