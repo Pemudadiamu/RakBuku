@@ -10,14 +10,17 @@ auth.json
 /vendor
 
 # Compiled Assets & Storage
-# /public/build
+/public/build
 /public/hot
 /public/storage
 /public/fonts-manifest.dev.json
 /storage/*.key
 /storage/pail
 
-# SQLite Temporary Files (keep database/database.sqlite for pre-seeded fullstack data)
+# Prevent Vercel from treating public/index.php as a static downloadable file
+public/index.php
+
+# SQLite Temporary Files (database/database.sqlite is tracked for fullstack data)
 *.sqlite-journal
 *.sqlite-shm
 *.sqlite-wal

@@ -3,10 +3,11 @@
 // Prepare writable /tmp directories for serverless Laravel execution on Vercel
 $dirs = [
     '/tmp/storage/framework/views',
-    '/tmp/storage/framework/cache',
+    '/tmp/storage/framework/cache/data',
     '/tmp/storage/framework/sessions',
     '/tmp/storage/logs',
     '/tmp/views',
+    '/tmp/bootstrap/cache',
 ];
 
 foreach ($dirs as $dir) {
@@ -23,13 +24,22 @@ if (!file_exists($sqliteTarget) && file_exists($sqliteSource)) {
     copy($sqliteSource, $sqliteTarget);
 }
 
-define('LARAVEL_START', microtime(true));
+try {
+    define('LARAVEL_START', microtime(true));
 
-// Register the Composer autoloader...
-require __DIR__ . '/../vendor/autoload.php';
+    // Register the Composer autoloader...
+    require __DIR__ . '/../vendor/autoload.php';
 
-// Bootstrap Laravel and handle the request...
-/** @var \Illuminate\Foundation\Application $app */
-$app = require_once __DIR__ . '/../bootstrap/app.php';
+    // Bootstrap Laravel and handle the request...
+    /** @var \Illuminate\Foundation\Application $app */
+    $app = require_once __DIR__ . '/../bootstrap/app.php';
 
-$app->handleRequest(\Illuminate\Http\Request::capture());
+    $app->handleRequest(\Illuminate\Http\Request::capture());
+} catch (\Throwable $e) {
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "SERVERLESS ERROR: " . $e->getMessage() . "\n";
+    echo "FILE: " . $e->getFile() . ":" . $e->getLine() . "\n\n";
+    echo $e->getTraceAsString();
+    exit(1);
+}
