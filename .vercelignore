@@ -1,0 +1,7 @@
+public/index.php
+tests
+.env
+.env.backup
+.env.production
+.git
+.github
