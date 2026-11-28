@@ -147,6 +147,11 @@ class GutendexService
                 ->get(config('services.books.gutendex_base').'/books/', ['ids' => $id]);
 
             if ($response->failed()) {
+                $bundled = $this->findInBundled($id);
+                if ($bundled) {
+                    return $bundled;
+                }
+
                 // Only provider-side failures (5xx) are "down"; a 404 is a genuine miss.
                 $providerFailed = $response->serverError();
 
