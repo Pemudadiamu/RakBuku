@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Membaca: {{ $title }} — RakBuku</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('reader.partials.script')
 </head>
 <body class="min-h-screen transition-colors duration-200 antialiased font-sans"
     x-data="reader({{ $offset }}, {{ $totalLength }}, {{ $chunkSize }})"
@@ -32,15 +33,15 @@
             {{-- Reader Actions (Clean text, no redundant symbols) --}}
             <div class="flex items-center gap-2 shrink-0">
                 @auth
-                    <button x-on:click="bookmark()"
+                    <button type="button" x-on:click="bookmark()"
                         title="Simpan Bookmark di Posisi Ini"
-                        class="hidden sm:inline-flex items-center rounded-full bg-butter/40 border border-butter/70 px-3 py-1.5 text-xs font-bold text-ink hover:bg-butter/60 transition-colors">
+                        class="hidden sm:inline-flex items-center rounded-full bg-butter/40 border border-butter/70 px-3 py-1.5 text-xs font-bold text-ink hover:bg-butter/60 transition-colors cursor-pointer">
                         Bookmark
                     </button>
 
-                    <button x-on:click="saveProgress()"
+                    <button type="button" x-on:click="saveProgress()"
                         title="Simpan Posisi Baca Terakhir"
-                        class="inline-flex items-center rounded-full bg-sage/40 border border-sage/70 px-3 py-1.5 text-xs font-bold text-ink hover:bg-sage/60 transition-colors">
+                        class="inline-flex items-center rounded-full bg-sage/40 border border-sage/70 px-3 py-1.5 text-xs font-bold text-ink hover:bg-sage/60 transition-colors cursor-pointer">
                         <span class="hidden sm:inline">Simpan Posisi</span>
                         <span class="sm:hidden">Simpan</span>
                     </button>
@@ -49,21 +50,21 @@
                 {{-- Font Size Controls --}}
                 <div class="flex items-center rounded-full border p-0.5"
                     x-bind:class="dark ? 'border-white/15 bg-white/5' : 'border-ink/10 bg-canvas'">
-                    <button x-on:click="smaller()" aria-label="Perkecil huruf"
-                        class="w-7 h-7 rounded-full grid place-items-center text-xs font-bold hover:opacity-80 transition-opacity"
+                    <button type="button" x-on:click="smaller()" aria-label="Perkecil huruf"
+                        class="w-7 h-7 rounded-full grid place-items-center text-xs font-bold hover:opacity-80 transition-opacity cursor-pointer"
                         x-bind:class="dark ? 'text-night-ink' : 'text-ink'">
                         A-
                     </button>
-                    <button x-on:click="bigger()" aria-label="Perbesar huruf"
-                        class="w-7 h-7 rounded-full grid place-items-center text-xs font-bold hover:opacity-80 transition-opacity"
+                    <button type="button" x-on:click="bigger()" aria-label="Perbesar huruf"
+                        class="w-7 h-7 rounded-full grid place-items-center text-xs font-bold hover:opacity-80 transition-opacity cursor-pointer"
                         x-bind:class="dark ? 'text-night-ink' : 'text-ink'">
                         A+
                     </button>
                 </div>
 
                 {{-- Dark / Light Theme Toggle (Clean explicit text, no empty circle symbol) --}}
-                <button x-on:click="dark = !dark"
-                    class="rounded-full border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs"
+                <button type="button" x-on:click="dark = !dark"
+                    class="rounded-full border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs cursor-pointer"
                     x-bind:class="dark ? 'border-white/20 bg-white/10 text-night-ink hover:bg-white/20' : 'border-ink/10 bg-canvas text-ink hover:bg-surface'">
                     <span x-text="dark ? 'Mode Terang' : 'Mode Gelap'">Mode Gelap</span>
                 </button>
@@ -141,7 +142,5 @@
         <p>Sumber teks: Project Gutenberg / Koleksi Perpustakaan Lokal.</p>
         <p class="mt-0.5">Hak cipta dan atribusi penyedia tetap dilindungi.</p>
     </footer>
-
-    @include('reader.partials.script')
 </body>
 </html>

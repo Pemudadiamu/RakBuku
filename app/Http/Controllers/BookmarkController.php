@@ -30,6 +30,10 @@ class BookmarkController extends Controller
             'note' => $validated['note'],
         ]);
 
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => 'Bookmark disimpan.']);
+        }
+
         return back()->with('status', 'Bookmark disimpan.');
     }
 

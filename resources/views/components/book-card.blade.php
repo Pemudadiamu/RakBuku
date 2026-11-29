@@ -6,7 +6,7 @@
         'title' => $book->title,
         'authors' => $book->authorsLabel(),
         'cover' => $book->coverUrl,
-        'detail' => route('books.external.show', ['source' => $book->source, 'id' => $book->externalId]),
+        'detail' => route('books.external.show', ['source' => $book->source, 'id' => $book->externalId, 'title' => $book->title]),
         'source' => $book->source,
         'availability' => $book->availability,
         'action' => $book->actionLabel(),

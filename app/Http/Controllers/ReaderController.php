@@ -25,6 +25,30 @@ class ReaderController extends Controller
         $book = $this->catalog->gutendex()->find($id, $providerFailed);
 
         if (! $book) {
+            if ($providerFailed && is_numeric($id)) {
+                $textUrl = "https://www.gutenberg.org/ebooks/{$id}.txt.utf-8";
+                $text = $this->catalog->gutendex()->fetchText($textUrl);
+
+                if ($text !== null) {
+                    $book = new \App\DTOs\BookData(
+                        source: 'gutendex',
+                        externalId: $id,
+                        title: $request->query('title') ?: "Karya Klasik #{$id}",
+                        authors: ['Project Gutenberg'],
+                        coverUrl: "https://www.gutenberg.org/cache/epub/{$id}/pg{$id}.cover.medium.jpg",
+                        textUrl: $textUrl,
+                        availability: 'read_now'
+                    );
+
+                    return $this->renderReader(
+                        $text,
+                        $book->title,
+                        $book,
+                        $request,
+                    );
+                }
+            }
+
             abort_if(! $providerFailed, 404, 'Bukunya tidak tersedia untuk dibaca di sini.');
 
             abort(503, 'Katalognya lagi susah dihubungi. Coba lagi sebentar, ya.');

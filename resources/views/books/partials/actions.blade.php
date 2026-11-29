@@ -1,6 +1,6 @@
 {{-- Book Action Buttons (Clean text, no unnecessary symbols) --}}
 @if ($book->availability === 'read_now' && $book->source === 'gutendex')
-    <a href="{{ route('reader.gutendex', $book->externalId) }}"
+    <a href="{{ route('reader.gutendex', ['id' => $book->externalId, 'title' => $book->title]) }}"
         class="inline-flex items-center justify-center w-full rounded-full bg-sage px-5 py-3 text-center font-bold text-ink hover:opacity-90 shadow-xs transition-all">
         Baca Sekarang
     </a>

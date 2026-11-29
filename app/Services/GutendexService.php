@@ -147,11 +147,6 @@ class GutendexService
                 ->get(config('services.books.gutendex_base').'/books/', ['ids' => $id]);
 
             if ($response->failed()) {
-                $bundled = $this->findInBundled($id);
-                if ($bundled) {
-                    return $bundled;
-                }
-
                 // Only provider-side failures (5xx) are "down"; a 404 is a genuine miss.
                 $providerFailed = $response->serverError();
 
@@ -163,7 +158,7 @@ class GutendexService
             $bookRaw = $data['results'][0] ?? (isset($data['id']) ? $data : null);
 
             if (! $bookRaw) {
-                return $this->findInBundled($id);
+                return null;
             }
 
             $book = BookData::fromGutendex($bookRaw);
@@ -175,41 +170,8 @@ class GutendexService
             report($e);
             $providerFailed = true;
 
-            return $this->findInBundled($id);
+            return null;
         }
-    }
-
-    public function findInBundled(string $id): ?BookData
-    {
-        $bundled = $this->bundledPopular()['items'] ?? [];
-        foreach ($bundled as $b) {
-            if ($b->externalId === (string) $id) {
-                return $b;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Fallback to pre-bundled popular classics when external API is unreachable or rate-limited.
-     */
-    public function bundledPopular(): array
-    {
-        $file = resource_path('data/popular_books.json');
-        if (file_exists($file)) {
-            $data = json_decode(file_get_contents($file), true);
-            if (is_array($data) && ! empty($data)) {
-                return [
-                    'items' => array_map(fn (array $item) => BookData::fromArray($item), $data),
-                    'total' => count($data),
-                    'failed' => false,
-                    'fallback' => true,
-                ];
-            }
-        }
-
-        return ['items' => [], 'total' => null, 'failed' => true];
     }
 
     /**
@@ -230,8 +192,7 @@ class GutendexService
     /**
      * Fetch a Gutenberg plain-text book for the in-site reader.
      * Only https URLs on the allow-list are accepted.
-     * Successful fetches are cached so the reader keeps working
-     * while the provider is down.
+     * Successful fetches are cached in temporary cache so the reader keeps working.
      */
     public function fetchText(string $url): ?string
     {
@@ -242,16 +203,31 @@ class GutendexService
         }
 
         $key = 'guttext:'.hash('sha256', $safeUrl);
+        $cached = Cache::get($key);
+        if ($cached) {
+            return $cached;
+        }
 
+        // Try Project Gutenberg mirror API first (since main host undergoes frequent 503 maintenance)
+        if (preg_match('/(?:ebooks|files|epub)\/(\d+)/', $url, $matches)) {
+            $mirrorText = $this->fetchFromMirror($matches[1]);
+            if ($mirrorText !== null) {
+                Cache::put($key, $mirrorText, 60 * 60 * 24);
+
+                return $mirrorText;
+            }
+        }
+
+        // Fallback to main host
         try {
             $response = Http::withOptions(BookApi::httpOptions())
-                ->timeout(15)->get($safeUrl);
+                ->timeout(BookApi::timeout())->get($safeUrl);
 
             if ($response->successful()) {
                 $text = BookApi::stripGutenbergBoilerplate((string) $response->body());
 
                 if ($text !== '') {
-                    Cache::put($key, $text, 60 * 60 * 24 * 7); // one week
+                    Cache::put($key, $text, 60 * 60 * 24);
 
                     return $text;
                 }
@@ -260,18 +236,7 @@ class GutendexService
             report($e);
         }
 
-        // If main gutenberg.org host fails (e.g. server maintenance / 503),
-        // fallback to official Project Gutenberg mirror (mirrorservice.org).
-        if (preg_match('/(?:ebooks|files|epub)\/(\d+)/', $url, $matches)) {
-            $mirrorText = $this->fetchFromMirror($matches[1]);
-            if ($mirrorText !== null) {
-                Cache::put($key, $mirrorText, 60 * 60 * 24 * 7);
-
-                return $mirrorText;
-            }
-        }
-
-        return Cache::get($key);
+        return null;
     }
 
     /**
@@ -294,23 +259,30 @@ class GutendexService
         ];
 
         foreach ($candidates as $candidate) {
-            try {
-                $candidate = BookApi::safeUrl($candidate);
-                if (! $candidate) {
-                    continue;
-                }
+            $candidate = BookApi::safeUrl($candidate);
+            if (! $candidate) {
+                continue;
+            }
 
-                $response = Http::withOptions(BookApi::httpOptions())
-                    ->timeout(10)->get($candidate);
+            $ch = curl_init($candidate);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+            curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 RakBuku/1.0');
+            $ca = resource_path('cacert.pem');
+            if (file_exists($ca)) {
+                curl_setopt($ch, CURLOPT_CAINFO, $ca);
+            }
 
-                if ($response->successful()) {
-                    $text = BookApi::stripGutenbergBoilerplate((string) $response->body());
-                    if ($text !== '') {
-                        return $text;
-                    }
+            $body = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($code === 200 && is_string($body) && $body !== '') {
+                $text = BookApi::stripGutenbergBoilerplate($body);
+                if ($text !== '') {
+                    return $text;
                 }
-            } catch (\Throwable $e) {
-                // try next candidate
             }
         }
 

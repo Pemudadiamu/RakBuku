@@ -45,13 +45,11 @@ class BookCatalogService
     /** Readable public-domain picks for the home page. */
     public function popularReadable(int $count = 12): array
     {
-        $items = $this->gutenberg->popular(1)['items'] ?? [];
-
-        if (empty($items)) {
-            $items = $this->gutenberg->bundledPopular()['items'] ?? [];
-        }
-
-        return array_slice($items, 0, $count);
+        return array_slice(
+            $this->gutenberg->popular(1)['items'],
+            0,
+            $count
+        );
     }
 
     /** Google Books discovery picks for the home page. */
@@ -63,13 +61,12 @@ class BookCatalogService
             return array_slice($googleItems, 0, $count);
         }
 
-        // Fallback to Gutendex picks if Google Books API is unavailable or rate-limited
-        $items = $this->gutenberg->popular(1)['items'] ?? [];
-        if (empty($items)) {
-            $items = $this->gutenberg->bundledPopular()['items'] ?? [];
-        }
-
-        return array_slice($items, 10, $count);
+        // Fallback to Gutendex picks (from cached page 1) if Google Books API is unavailable or rate-limited
+        return array_slice(
+            $this->gutenberg->popular(1)['items'],
+            10,
+            $count
+        );
     }
 
     public function gutendex(): GutendexService

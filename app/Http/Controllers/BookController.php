@@ -55,6 +55,20 @@ class BookController extends Controller
             : $this->catalog->gutendex()->find($id, $providerFailed);
 
         if (! $book) {
+            if ($source === 'gutendex' && is_numeric($id) && $providerFailed) {
+                $book = new \App\DTOs\BookData(
+                    source: 'gutendex',
+                    externalId: $id,
+                    title: request('title') ?: "Karya Klasik #{$id}",
+                    authors: ['Project Gutenberg'],
+                    coverUrl: "https://www.gutenberg.org/cache/epub/{$id}/pg{$id}.cover.medium.jpg",
+                    textUrl: "https://www.gutenberg.org/ebooks/{$id}.txt.utf-8",
+                    availability: 'read_now'
+                );
+
+                return view('books.show', ['book' => $book]);
+            }
+
             // Provider unreachable is transient — say so instead of a misleading 404.
             abort_if(! $providerFailed, 404, 'Bukunya nggak ditemukan.');
 
