@@ -43,9 +43,9 @@ return [
         // Gutendex / Project Gutenberg
         'gutendex_base' => env('GUTENDEX_BASE_URL', 'https://gutendex.com'),
 
-        'timeout' => env('BOOK_API_TIMEOUT', 10),
+        'timeout' => env('BOOK_API_TIMEOUT', 4),
         'cache_ttl' => env('BOOK_API_CACHE_TTL', 1800),
-        'allowed_hosts' => env('ALLOWED_BOOK_HOSTS', 'gutendex.com,www.gutenberg.org,gutenberg.org,books.google.com,www.googleapis.com,www.mirrorservice.org,mirrorservice.org'),
+        'allowed_hosts' => env('ALLOWED_BOOK_HOSTS', 'gutendex.com,www.gutenberg.org,gutenberg.org,books.google.com,www.googleapis.com,www.mirrorservice.org,mirrorservice.org,openlibrary.org,covers.openlibrary.org'),
     ],
 
 ];

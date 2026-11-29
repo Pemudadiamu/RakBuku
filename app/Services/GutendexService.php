@@ -31,32 +31,31 @@ class GutendexService
 
         try {
             $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
-                ->retry(1, 200)
                 ->get(config('services.books.gutendex_base').'/books/', ['page' => $page]);
 
-            if ($response->failed()) {
-                return ['items' => [], 'total' => null, 'failed' => true];
+            if ($response->successful()) {
+                $data = $response->json();
+                $items = array_map(
+                    fn (array $book) => BookData::fromGutendex($book),
+                    $data['results'] ?? []
+                );
+
+                $result = [
+                    'items' => array_map(fn (BookData $item) => $item->toArray(), $items),
+                    'total' => isset($data['count']) ? (int) $data['count'] : null,
+                    'failed' => false,
+                ];
+
+                Cache::put($key, $result, BookApi::cacheTtl());
+
+                return [
+                    'items' => $items,
+                    'total' => $result['total'],
+                    'failed' => false,
+                ];
             }
 
-            $data = $response->json();
-            $items = array_map(
-                fn (array $book) => BookData::fromGutendex($book),
-                $data['results'] ?? []
-            );
-
-            $result = [
-                'items' => array_map(fn (BookData $item) => $item->toArray(), $items),
-                'total' => isset($data['count']) ? (int) $data['count'] : null,
-                'failed' => false,
-            ];
-
-            Cache::put($key, $result, BookApi::cacheTtl());
-
-            return [
-                'items' => $items,
-                'total' => $result['total'],
-                'failed' => false,
-            ];
+            return ['items' => [], 'total' => null, 'failed' => true];
         } catch (\Throwable $e) {
             report($e);
 
@@ -87,38 +86,37 @@ class GutendexService
 
         try {
             $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
-                ->retry(1, 200)
                 ->get(config('services.books.gutendex_base').'/books/', [
                     'search' => $query,
                     'page' => $page,
                 ]);
 
-            if ($response->failed()) {
-                return $this->fallbackPopular(); // not cached: provider may recover
+            if ($response->successful()) {
+                $data = $response->json();
+                $items = array_map(
+                    fn (array $book) => BookData::fromGutendex($book),
+                    $data['results'] ?? []
+                );
+
+                $result = [
+                    'items' => array_map(
+                        fn (BookData $item) => $item->toArray(),
+                        $items
+                    ),
+                    'total' => isset($data['count']) ? (int) $data['count'] : null,
+                    'failed' => false,
+                ];
+
+                Cache::put($key, $result, BookApi::cacheTtl());
+
+                return [
+                    'items' => $items,
+                    'total' => $result['total'],
+                    'failed' => false,
+                ];
             }
 
-            $data = $response->json();
-            $items = array_map(
-                fn (array $book) => BookData::fromGutendex($book),
-                $data['results'] ?? []
-            );
-
-            $result = [
-                'items' => array_map(
-                    fn (BookData $item) => $item->toArray(),
-                    $items
-                ),
-                'total' => isset($data['count']) ? (int) $data['count'] : null,
-                'failed' => false,
-            ];
-
-            Cache::put($key, $result, BookApi::cacheTtl());
-
-            return [
-                'items' => $items,
-                'total' => $result['total'],
-                'failed' => false,
-            ];
+            return $this->fallbackPopular();
         } catch (\Throwable $e) {
             report($e);
 
@@ -143,35 +141,56 @@ class GutendexService
 
         try {
             $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
-                ->retry(1, 200)
                 ->get(config('services.books.gutendex_base').'/books/', ['ids' => $id]);
 
-            if ($response->failed()) {
-                // Only provider-side failures (5xx) are "down"; a 404 is a genuine miss.
-                $providerFailed = $response->serverError();
+            if ($response->successful()) {
+                $data = $response->json() ?? [];
+                $bookRaw = $data['results'][0] ?? (isset($data['id']) ? $data : null);
+
+                if ($bookRaw) {
+                    $book = BookData::fromGutendex($bookRaw);
+                    Cache::put($key, $book->toArray(), BookApi::cacheTtl());
+
+                    return $book;
+                }
+
+                // Empty search result from Gutendex
+                return null;
+            }
+
+            if ($response->status() === 404) {
+                $providerFailed = false;
 
                 return null;
             }
 
-            $data = $response->json() ?? [];
-            // When querying /books/?ids={id}, results are returned under 'results' array
-            $bookRaw = $data['results'][0] ?? (isset($data['id']) ? $data : null);
-
-            if (! $bookRaw) {
-                return null;
-            }
-
-            $book = BookData::fromGutendex($bookRaw);
-
-            Cache::put($key, $book->toArray(), BookApi::cacheTtl());
-
-            return $book;
+            $providerFailed = true;
         } catch (\Throwable $e) {
             report($e);
             $providerFailed = true;
-
-            return null;
         }
+
+        // If provider failed (e.g. 5xx or network timeout) and numeric ID,
+        // check known classics catalog or synthesize BookData so reading is preserved.
+        if ($providerFailed && is_numeric($id)) {
+            foreach (self::classicsCatalog() as $b) {
+                if ($b->externalId === (string) $id) {
+                    return $b;
+                }
+            }
+
+            return new BookData(
+                source: 'gutendex',
+                externalId: (string) $id,
+                title: "Karya Klasik #{$id}",
+                authors: ['Project Gutenberg'],
+                coverUrl: "https://www.gutenberg.org/cache/epub/{$id}/pg{$id}.cover.medium.jpg",
+                textUrl: "https://www.gutenberg.org/ebooks/{$id}.txt.utf-8",
+                availability: 'read_now'
+            );
+        }
+
+        return null;
     }
 
     /**
@@ -187,6 +206,66 @@ class GutendexService
             'failed' => $popular['failed'],
             'fallback' => true,
         ];
+    }
+
+    /**
+     * Fallback to high-demand Project Gutenberg classics.
+     */
+    public function fallbackPopularClassics(int $page = 1): array
+    {
+        $all = self::classicsCatalog();
+        $slice = array_slice($all, ($page - 1) * 20, 20);
+
+        return [
+            'items' => $slice,
+            'total' => count($all),
+            'failed' => false,
+            'fallback' => true,
+        ];
+    }
+
+    /**
+     * Resilient in-memory catalog of high-demand Project Gutenberg classics.
+     * All texts stream live from the official Gutenberg mirror on demand.
+     */
+    public static function classicsCatalog(): array
+    {
+        $books = [
+            ['id' => 1342, 'title' => 'Pride and Prejudice', 'authors' => ['Austen, Jane']],
+            ['id' => 84, 'title' => 'Frankenstein; Or, The Modern Prometheus', 'authors' => ['Shelley, Mary Wollstonecraft']],
+            ['id' => 2701, 'title' => 'Moby Dick; Or, The Whale', 'authors' => ['Melville, Herman']],
+            ['id' => 11, 'title' => "Alice's Adventures in Wonderland", 'authors' => ['Carroll, Lewis']],
+            ['id' => 1661, 'title' => 'The Adventures of Sherlock Holmes', 'authors' => ['Doyle, Arthur Conan']],
+            ['id' => 98, 'title' => 'A Tale of Two Cities', 'authors' => ['Dickens, Charles']],
+            ['id' => 345, 'title' => 'Dracula', 'authors' => ['Stoker, Bram']],
+            ['id' => 64317, 'title' => 'The Great Gatsby', 'authors' => ['Fitzgerald, F. Scott']],
+            ['id' => 174, 'title' => 'The Picture of Dorian Gray', 'authors' => ['Wilde, Oscar']],
+            ['id' => 2542, 'title' => "A Doll's House : a play", 'authors' => ['Ibsen, Henrik']],
+            ['id' => 4300, 'title' => 'Ulysses', 'authors' => ['Joyce, James']],
+            ['id' => 1260, 'title' => 'Jane Eyre: An Autobiography', 'authors' => ['Brontë, Charlotte']],
+            ['id' => 74, 'title' => 'The Adventures of Tom Sawyer', 'authors' => ['Twain, Mark']],
+            ['id' => 1232, 'title' => 'The Prince', 'authors' => ['Machiavelli, Niccolò']],
+            ['id' => 28054, 'title' => 'The Brothers Karamazov', 'authors' => ['Dostoyevsky, Fyodor']],
+            ['id' => 1400, 'title' => 'Great Expectations', 'authors' => ['Dickens, Charles']],
+            ['id' => 46, 'title' => 'A Christmas Carol in Prose', 'authors' => ['Dickens, Charles']],
+            ['id' => 76, 'title' => 'Adventures of Huckleberry Finn', 'authors' => ['Twain, Mark']],
+            ['id' => 160, 'title' => 'The Awakening, and Selected Short Stories', 'authors' => ['Chopin, Kate']],
+            ['id' => 3600, 'title' => 'Essays of Michel de Montaigne', 'authors' => ['Montaigne, Michel de']],
+        ];
+
+        return array_map(function ($b) {
+            $id = (string) $b['id'];
+
+            return new BookData(
+                source: 'gutendex',
+                externalId: $id,
+                title: $b['title'],
+                authors: $b['authors'],
+                coverUrl: "https://www.gutenberg.org/cache/epub/{$id}/pg{$id}.cover.medium.jpg",
+                textUrl: "https://www.gutenberg.org/ebooks/{$id}.txt.utf-8",
+                availability: 'read_now'
+            );
+        }, $books);
     }
 
     /**
