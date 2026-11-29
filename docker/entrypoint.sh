@@ -3,7 +3,30 @@ set -e
 
 echo "==> RakBuku Container Starting..."
 
-# Ensure storage directories exist and have proper permissions
+# 1. Ensure .env exists in /app
+if [ ! -f /app/.env ]; then
+    if [ -f /app/.env.example ]; then
+        echo "==> Initializing .env from .env.example..."
+        cp /app/.env.example /app/.env
+    else
+        echo "==> Generating fallback .env file..."
+        cat << 'EOF' > /app/.env
+APP_NAME=RakBuku
+APP_ENV=production
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+DB_CONNECTION=sqlite
+DB_DATABASE=/app/database/database.sqlite
+SESSION_DRIVER=database
+CACHE_STORE=database
+FILESYSTEM_DISK=local
+LOG_CHANNEL=stderr
+EOF
+    fi
+fi
+
+# 2. Ensure storage and database directories exist with full read/write permissions
 mkdir -p /app/storage/framework/cache/data \
          /app/storage/framework/sessions \
          /app/storage/framework/views \
@@ -11,23 +34,41 @@ mkdir -p /app/storage/framework/cache/data \
          /app/database
 
 touch /app/database/database.sqlite
-chmod -R 775 /app/storage /app/database
+chmod -R 777 /app/storage /app/database
 
-# Generate APP_KEY if not already set
+# 3. Handle APP_KEY (guarantee it is never empty)
 if [ -z "$APP_KEY" ]; then
-    echo "==> Generating application key..."
-    php artisan key:generate --force
+    ENV_KEY=$(grep -E "^APP_KEY=" /app/.env 2>/dev/null | cut -d'=' -f2-)
+    if [ -z "$ENV_KEY" ]; then
+        echo "==> Generating application key..."
+        php artisan key:generate --force
+        ENV_KEY=$(grep -E "^APP_KEY=" /app/.env 2>/dev/null | cut -d'=' -f2-)
+    fi
+    export APP_KEY="$ENV_KEY"
+else
+    # Sync provided APP_KEY into .env
+    if grep -q "^APP_KEY=" /app/.env 2>/dev/null; then
+        sed -i "s|^APP_KEY=.*|APP_KEY=${APP_KEY}|" /app/.env
+    else
+        echo "APP_KEY=${APP_KEY}" >> /app/.env
+    fi
 fi
 
-# Run database migrations
+# 4. Clear any stale caches before running migrations
+echo "==> Clearing cached configurations..."
+php artisan config:clear || true
+php artisan route:clear || true
+php artisan view:clear || true
+
+# 5. Run database migrations
 echo "==> Running database migrations..."
 php artisan migrate --force
 
-# Seed essential database tables if empty
+# 6. Seed essential database tables if empty
 echo "==> Seeding essential data..."
 php artisan db:seed --force
 
-# Cache configuration, routes, and views for optimal production performance
+# 7. Optimize caches for production
 if [ "$APP_ENV" = "production" ]; then
     echo "==> Optimizing application caches..."
     php artisan config:cache || true
@@ -35,5 +76,5 @@ if [ "$APP_ENV" = "production" ]; then
     php artisan view:cache || true
 fi
 
-echo "==> RakBuku is ready! Starting web server..."
+echo "==> RakBuku is ready! Starting web server on port 80..."
 exec "$@"

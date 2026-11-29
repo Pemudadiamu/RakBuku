@@ -44,6 +44,9 @@ WORKDIR /app
 COPY --from=composer /app /app
 COPY --from=frontend /app/public/build /app/public/build
 
+# Ensure .env exists in container image
+RUN if [ ! -f /app/.env ] && [ -f /app/.env.example ]; then cp /app/.env.example /app/.env; fi
+
 # Copy startup entrypoint script
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh

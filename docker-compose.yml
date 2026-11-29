@@ -10,8 +10,8 @@ services:
     environment:
       APP_NAME: "RakBuku"
       APP_ENV: "${APP_ENV:-production}"
-      APP_DEBUG: "${APP_DEBUG:-false}"
-      APP_KEY: "${APP_KEY:-}"
+      APP_DEBUG: "${APP_DEBUG:-true}"
+      APP_KEY: "${APP_KEY:-base64:q+XuxOl07oSh2yqVpVw6C9NlWVmbAAyrvHHpXYKAluQ=}"
       APP_URL: "${APP_URL:-http://localhost:8000}"
       DB_CONNECTION: sqlite
       DB_DATABASE: /app/database/database.sqlite

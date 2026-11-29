@@ -7,6 +7,7 @@ tests
 *.log
 .env
 .env.*
+!.env.example
 .vercel
 *.sqlite
 *.sqlite-journal
