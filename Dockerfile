@@ -14,15 +14,15 @@ RUN npm run build
 FROM composer:2 AS composer
 WORKDIR /app
 COPY composer*.json ./
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --ignore-platform-req=php+
 COPY . .
-RUN composer dump-autoload --optimize --no-dev
+RUN composer dump-autoload --optimize --no-dev --ignore-platform-req=php+
 
 # ==============================================================================
 # Stage 3: Ultra-Lightweight Production Server (FrankenPHP on Alpine Linux)
-# Single container with Caddy + PHP 8.3 built-in (~120MB, memory ~35MB)
+# Single container with Caddy + PHP 8.4 built-in (~120MB, memory ~35MB)
 # ==============================================================================
-FROM dunglas/frankenphp:1-php8.3-alpine AS runner
+FROM dunglas/frankenphp:1-php8.4-alpine AS runner
 
 # Set server name to HTTP for standalone container operation
 ENV SERVER_NAME="http://"
