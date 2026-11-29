@@ -1,0 +1,55 @@
+# ==============================================================================
+# Stage 1: Build Frontend Assets (Vite)
+# ==============================================================================
+FROM node:20-alpine AS frontend
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --prefer-offline || npm install
+COPY . .
+RUN npm run build
+
+# ==============================================================================
+# Stage 2: Install Composer Dependencies
+# ==============================================================================
+FROM composer:2 AS composer
+WORKDIR /app
+COPY composer*.json ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+COPY . .
+RUN composer dump-autoload --optimize --no-dev
+
+# ==============================================================================
+# Stage 3: Ultra-Lightweight Production Server (FrankenPHP on Alpine Linux)
+# Single container with Caddy + PHP 8.3 built-in (~120MB, memory ~35MB)
+# ==============================================================================
+FROM dunglas/frankenphp:1-php8.3-alpine AS runner
+
+# Set server name to HTTP for standalone container operation
+ENV SERVER_NAME="http://"
+ENV APP_ENV="production"
+ENV APP_DEBUG="false"
+
+# Install PHP extensions required by Laravel and SQLite
+RUN install-php-extensions \
+    pdo_sqlite \
+    sqlite3 \
+    bcmath \
+    intl \
+    zip \
+    opcache
+
+WORKDIR /app
+
+# Copy application files and built dependencies
+COPY --from=composer /app /app
+COPY --from=frontend /app/public/build /app/public/build
+
+# Copy startup entrypoint script
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# Expose standard HTTP port
+EXPOSE 80
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]

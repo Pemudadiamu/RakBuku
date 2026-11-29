@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+vendor
+tests
+.phpunit.cache
+*.log
+.env
+.env.*
+.vercel
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal

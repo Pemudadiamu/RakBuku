@@ -17,10 +17,9 @@ auth.json
 /storage/*.key
 /storage/pail
 
-# Prevent Vercel from treating public/index.php as a static downloadable file
-public/index.php
-
-# SQLite Temporary Files (database/database.sqlite is tracked for fullstack data)
+# SQLite Databases
+*.sqlite
+database/*.sqlite
 *.sqlite-journal
 *.sqlite-shm
 *.sqlite-wal
