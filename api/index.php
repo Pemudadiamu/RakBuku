@@ -39,6 +39,17 @@ try {
     /** @var \Illuminate\Foundation\Application $app */
     $app = require_once __DIR__ . '/../bootstrap/app.php';
 
+    // Ensure SQLite database has required tables on Vercel serverless
+    try {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('categories')) {
+            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+            \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
+        }
+    } catch (\Throwable $dbException) {
+        // Log database initialization error if any
+        error_log('Database init warning: ' . $dbException->getMessage());
+    }
+
     $app->handleRequest(\Illuminate\Http\Request::capture());
 } catch (\Throwable $e) {
     http_response_code(500);
