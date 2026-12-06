@@ -84,8 +84,12 @@ class GutendexService
             ];
         }
 
+        if (Cache::get('gutendex:search_down')) {
+            return $this->fallbackPopular();
+        }
+
         try {
-            $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
+            $response = Http::withOptions(BookApi::httpOptions())->timeout(min(BookApi::timeout(), 5))
                 ->get(config('services.books.gutendex_base').'/books/', [
                     'search' => $query,
                     'page' => $page,
@@ -116,9 +120,14 @@ class GutendexService
                 ];
             }
 
+            if ($response->serverError()) {
+                Cache::put('gutendex:search_down', true, 120);
+            }
+
             return $this->fallbackPopular();
         } catch (\Throwable $e) {
             report($e);
+            Cache::put('gutendex:search_down', true, 120);
 
             return $this->fallbackPopular();
         }

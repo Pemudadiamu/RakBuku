@@ -32,11 +32,6 @@
             <p class="font-bold text-ink text-base">Ketik kata kunci untuk mulai mencari</p>
             <p class="text-xs sm:text-sm mt-1">Kami akan mencarikan dari katalog Project Gutenberg dan Google Books.</p>
         </div>
-    @elseif ($fallback && count($results['items']) > 0)
-        <div role="status" class="rounded-2xl bg-butter/30 border border-butter/70 p-4 text-sm text-ink mb-6 shadow-xs">
-            <strong class="font-bold block">Pencarian spesifik Gutenberg sedang melambat.</strong>
-            <span class="text-ink/80 text-xs sm:text-sm">Buku yang tampil di bawah ini adalah rekomendasi judul terpopuler yang tersedia untuk dibaca langsung.</span>
-        </div>
     @elseif ($results['failed'] && count($results['items']) === 0)
         <div role="alert" class="rounded-2xl bg-coral/20 border border-coral/60 p-6 text-sm text-ink mb-6 text-center shadow-xs max-w-lg mx-auto">
             <strong class="font-bold text-base block mb-1">Waduh, katalognya lagi susah dihubungi</strong>
@@ -48,6 +43,13 @@
             <p class="text-xs sm:text-sm mt-1">Coba gunakan kata kunci yang lebih umum atau cek kembali ejaan judul dan penulis.</p>
         </div>
     @else
+        @if ($fallback)
+            <div role="status" class="rounded-2xl bg-butter/30 border border-butter/70 p-4 text-sm text-ink mb-6 shadow-xs">
+                <strong class="font-bold block">Pencarian spesifik Gutenberg sedang melambat.</strong>
+                <span class="text-ink/80 text-xs sm:text-sm">Buku yang tampil di bawah ini mencakup rekomendasi judul terpopuler yang tersedia untuk dibaca langsung.</span>
+            </div>
+        @endif
+
         <div class="flex items-center justify-between mb-4">
             <p class="text-xs sm:text-sm text-muted">
                 Menemukan <span class="font-bold text-ink">{{ count($results['items']) }}</span> buku untuk “{{ $q }}”

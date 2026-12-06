@@ -53,6 +53,62 @@ class CatalogTest extends TestCase
         $response->assertSee('Waduh');
     }
 
+    public function test_search_renders_books_even_when_gutendex_uses_popular_fallback(): void
+    {
+        Http::fake([
+            'gutendex.com/books/*search=*' => Http::response(status: 503),
+            'gutendex.com/books/*' => Http::response([
+                'count' => 1,
+                'results' => [[
+                    'id' => 84,
+                    'title' => 'Frankenstein',
+                    'authors' => [['name' => 'Shelley, Mary']],
+                    'languages' => ['en'],
+                    'formats' => ['text/plain; charset=utf-8' => 'https://www.gutenberg.org/ebooks/84.txt.utf-8'],
+                ]],
+            ]),
+            'www.googleapis.com/*' => Http::response(status: 500),
+        ]);
+
+        $response = $this->get(route('books.search', ['q' => 'frankenstein']));
+
+        $response->assertOk();
+        $response->assertSee('Pencarian spesifik Gutenberg sedang melambat');
+        $response->assertSee('Frankenstein');
+    }
+
+    public function test_search_prefers_matching_google_results_over_gutendex_fallback(): void
+    {
+        Http::fake([
+            'gutendex.com/books/*search=*' => Http::response(status: 503),
+            'gutendex.com/books/*' => Http::response([
+                'count' => 1,
+                'results' => [[
+                    'id' => 1342,
+                    'title' => 'Unrelated Popular Book',
+                    'authors' => [['name' => 'Author']],
+                    'languages' => ['en'],
+                    'formats' => ['text/plain; charset=utf-8' => 'https://www.gutenberg.org/ebooks/1342.txt.utf-8'],
+                ]],
+            ]),
+            'www.googleapis.com/*' => Http::response(['totalItems' => 1, 'items' => [[
+                'id' => 'hp001',
+                'volumeInfo' => [
+                    'title' => 'Harry Potter and the Philosopher Stone',
+                    'authors' => ['J.K. Rowling'],
+                    'previewLink' => 'https://books.google.com/books?id=hp001',
+                ],
+                'accessInfo' => ['viewability' => 'PARTIAL_PAGES'],
+            ]]]),
+        ]);
+
+        $response = $this->get(route('books.search', ['q' => 'harry potter']));
+
+        $response->assertOk();
+        $response->assertSee('Harry Potter and the Philosopher Stone');
+        $response->assertDontSee('Unrelated Popular Book');
+    }
+
     public function test_external_book_detail_404s_for_unknown_id(): void
     {
         Http::fake(['gutendex.com/*' => Http::response(status: 404)]);
@@ -73,5 +129,38 @@ class CatalogTest extends TestCase
         $admin = \App\Models\User::factory()->create(['is_admin' => true]);
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_reader_back_button_exits_to_book_detail_instead_of_looping_on_page_2(): void
+    {
+        $longText = str_repeat("Paragraph content for testing reader pagination.\n\n", 800);
+
+        Http::fake([
+            'gutendex.com/*' => Http::response([
+                'count' => 1,
+                'results' => [[
+                    'id' => 1342,
+                    'title' => 'Pride and Prejudice',
+                    'authors' => [['name' => 'Austen, Jane']],
+                    'languages' => ['en'],
+                    'formats' => ['text/plain; charset=utf-8' => 'https://www.gutenberg.org/ebooks/1342.txt.utf-8'],
+                ]],
+            ]),
+            'www.gutenberg.org/*' => Http::response($longText),
+        ]);
+
+        // Also seed the cached text directly so curl mirror isn't hit during test
+        $textKey = 'guttext:'.hash('sha256', 'https://www.gutenberg.org/ebooks/1342.txt.utf-8');
+        \Illuminate\Support\Facades\Cache::put($textKey, $longText, 600);
+
+        $page1Url = route('reader.gutendex', ['id' => '1342']);
+        $page2Url = route('reader.gutendex', ['id' => '1342', 'offset' => 24000]);
+        $detailUrl = route('books.external.show', ['source' => 'gutendex', 'id' => '1342', 'title' => 'Pride and Prejudice']);
+
+        $response = $this->from($page1Url)->get($page2Url);
+
+        $response->assertOk();
+        $response->assertSee('href="'.e($detailUrl).'"', false);
+        $response->assertSee('Halaman Sebelumnya');
     }
 }

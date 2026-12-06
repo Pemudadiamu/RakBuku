@@ -27,6 +27,10 @@ class GoogleBooksService
             ];
         }
 
+        if (Cache::get('gbooks:rate_limited')) {
+            return $this->searchOpenLibrary($query, $page, $perPage, $key);
+        }
+
         try {
             $params = [
                 'q' => $query,
@@ -34,8 +38,8 @@ class GoogleBooksService
                 'maxResults' => $perPage,
             ];
 
-            if ($key = config('services.books.google_key')) {
-                $params['key'] = $key;
+            if ($apiKey = config('services.books.google_key')) {
+                $params['key'] = $apiKey;
             }
 
             $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
@@ -68,7 +72,9 @@ class GoogleBooksService
 
             // Fallback to Open Library when Google Books hits rate limit / quota exceeded (429)
             if ($response->status() === 429) {
-                return $this->searchOpenLibrary($query, $page, $perPage);
+                Cache::put('gbooks:rate_limited', true, 600);
+
+                return $this->searchOpenLibrary($query, $page, $perPage, $key);
             }
 
             return ['items' => [], 'total' => null, 'failed' => true];
@@ -82,7 +88,7 @@ class GoogleBooksService
     /**
      * Search Open Library as a fallback provider when Google Books is unavailable.
      */
-    private function searchOpenLibrary(string $query, int $page = 1, int $perPage = 20): array
+    private function searchOpenLibrary(string $query, int $page = 1, int $perPage = 20, ?string $cacheKey = null): array
     {
         $cleanQuery = trim(str_ireplace(['subject:', 'inauthor:', 'intitle:'], '', $query));
         if ($cleanQuery === '') {
@@ -119,18 +125,26 @@ class GoogleBooksService
                         authors: $doc['author_name'] ?? ['Penulis'],
                         coverUrl: $coverUrl,
                         description: isset($doc['first_sentence'][0]) ? (string) $doc['first_sentence'][0] : null,
-                        availability: 'borrow_or_buy',
+                        availability: 'external',
                         previewLink: "https://openlibrary.org/works/{$workKey}"
                     );
                 }
 
-                if (! empty($items)) {
-                    return [
-                        'items' => $items,
-                        'total' => (int) ($response->json('numFound') ?? count($items)),
+                $total = (int) ($response->json('numFound') ?? count($items));
+
+                if ($cacheKey !== null) {
+                    Cache::put($cacheKey, [
+                        'items' => array_map(fn (BookData $item) => $item->toArray(), $items),
+                        'total' => $total,
                         'failed' => false,
-                    ];
+                    ], BookApi::cacheTtl());
                 }
+
+                return [
+                    'items' => $items,
+                    'total' => $total,
+                    'failed' => false,
+                ];
             }
         } catch (\Throwable $e) {
             report($e);
@@ -149,26 +163,7 @@ class GoogleBooksService
             return BookData::fromArray($cached);
         }
 
-        try {
-            $params = [];
-            if ($apiKey = config('services.books.google_key')) {
-                $params['key'] = $apiKey;
-            }
-
-            $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
-                ->get(config('services.books.google_base')."/volumes/{$id}", $params);
-
-            if ($response->successful()) {
-                $book = BookData::fromGoogle($response->json() ?? []);
-                Cache::put($key, $book->toArray(), BookApi::cacheTtl());
-
-                return $book;
-            }
-        } catch (\Throwable $e) {
-            report($e);
-        }
-
-        // If ID is from Open Library fallback (e.g. OL110971W)
+        // If ID is from Open Library fallback (e.g. OL110971W), query Open Library directly
         if (str_starts_with($id, 'OL')) {
             try {
                 $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
@@ -191,7 +186,7 @@ class GoogleBooksService
                         authors: ['Open Library / Penulis'],
                         coverUrl: $coverId ? "https://covers.openlibrary.org/b/id/{$coverId}-M.jpg" : null,
                         description: is_string($desc) ? $desc : null,
-                        availability: 'borrow_or_buy',
+                        availability: 'external',
                         previewLink: "https://openlibrary.org/works/{$id}"
                     );
 
@@ -202,6 +197,27 @@ class GoogleBooksService
             } catch (\Throwable $e) {
                 report($e);
             }
+
+            return null;
+        }
+
+        try {
+            $params = [];
+            if ($apiKey = config('services.books.google_key')) {
+                $params['key'] = $apiKey;
+            }
+
+            $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
+                ->get(config('services.books.google_base')."/volumes/{$id}", $params);
+
+            if ($response->successful()) {
+                $book = BookData::fromGoogle($response->json() ?? []);
+                Cache::put($key, $book->toArray(), BookApi::cacheTtl());
+
+                return $book;
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return null;

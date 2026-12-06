@@ -89,7 +89,7 @@ class ReaderController extends Controller
 
         $text = \Illuminate\Support\Facades\Storage::disk('local')->get($book->file_path);
 
-        return $this->renderReader($text, $book->title, null, $request, $book->id);
+        return $this->renderReader($text, $book->title, null, $request, $book->id, $book);
     }
 
     private function safeExternal(?string $url): string
@@ -97,7 +97,7 @@ class ReaderController extends Controller
         return \App\Services\BookApi::safeUrl($url) ?? route('home');
     }
 
-    private function renderReader(?string $text, string $title, $book, Request $request, ?int $localId = null)
+    private function renderReader(?string $text, string $title, $book, Request $request, ?int $localId = null, ?LocalBook $localBook = null)
     {
         abort_if($text === null, 404, 'Isi buku tidak bisa diambil saat ini. Coba lagi nanti ya.');
 
@@ -109,6 +109,12 @@ class ReaderController extends Controller
             ? route('reader.local', ['book' => $localId])
             : route('reader.gutendex', ['id' => $book->externalId]);
 
+        $backUrl = $localBook
+            ? route('books.local.show', $localBook)
+            : ($book
+                ? route('books.external.show', ['source' => $book->source, 'id' => $book->externalId, 'title' => $book->title])
+                : route('home'));
+
         return view('reader.show', [
             'title' => $title,
             'chunk' => $chunk,
@@ -116,6 +122,7 @@ class ReaderController extends Controller
             'totalLength' => mb_strlen($text),
             'chunkSize' => self::CHUNK,
             'readerUrl' => $readerUrl,
+            'backUrl' => $backUrl,
             'book' => $book,
             'localId' => $localId,
         ]);

@@ -62,4 +62,12 @@ class BookServiceTest extends TestCase
         $this->assertNull(\App\Services\BookApi::safeUrl('https://evil.example.com/steal'));
         $this->assertSame('https://www.gutenberg.org/ebooks/1.txt', \App\Services\BookApi::safeUrl('https://www.gutenberg.org/ebooks/1.txt'));
     }
+
+    public function test_http_options_uses_guzzle_force_ip_resolve_instead_of_curl_option(): void
+    {
+        $options = \App\Services\BookApi::httpOptions();
+
+        $this->assertSame('v4', $options['force_ip_resolve'] ?? null);
+        $this->assertArrayNotHasKey('curl', $options);
+    }
 }

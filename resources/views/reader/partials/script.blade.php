@@ -16,10 +16,8 @@
             totalLength: Number(totalLength) || 0,
             chunkSize: Number(chunkSize) || 24000,
             fontSize: parseInt(localStorage.getItem('reader-font-size') || '18', 10),
-            dark: localStorage.getItem('reader-dark') === '1',
 
             init() {
-                this.$watch('dark', v => localStorage.setItem('reader-dark', v ? '1' : '0'));
                 this.$watch('fontSize', v => localStorage.setItem('reader-font-size', v.toString()));
             },
 
@@ -32,9 +30,14 @@
             },
 
             restoreProgress() {
+                const params = new URLSearchParams(window.location.search);
+                if (params.has('offset')) {
+                    return;
+                }
+
                 const saved = localStorage.getItem('reader-last-' + readerHash);
-                if (saved && +saved > 0 && Math.abs(+saved - this.offset) >= this.chunkSize) {
-                    window.location = readerUrl + '?offset=' + saved;
+                if (saved && +saved > 0) {
+                    window.location.replace(readerUrl + '?offset=' + saved);
                 }
             },
 

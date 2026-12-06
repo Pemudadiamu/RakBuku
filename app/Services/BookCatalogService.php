@@ -33,12 +33,22 @@ class BookCatalogService
         $gut = $this->gutenberg->search($query, $page);
         $goo = $this->google->search($query, $page);
 
+        $gutIsFallback = (bool) ($gut['fallback'] ?? false);
+
+        if ($gutIsFallback && ! empty($goo['items'])) {
+            $items = $goo['items'];
+            $fallback = false;
+        } else {
+            $items = [...$gut['items'], ...$goo['items']];
+            $fallback = $gutIsFallback && ! empty($gut['items']);
+        }
+
         return [
-            'items' => [...$gut['items'], ...$goo['items']],
+            'items' => $items,
             'failed' => $gut['failed'] && $goo['failed'],
-            'hasMore' => ($gut['total'] === null || $gut['total'] > $page * 32)
-                || ($goo['total'] === null || $goo['total'] > ($page - 1) * 20 + 20),
-            'fallback' => (bool) ($gut['fallback'] ?? false),
+            'hasMore' => (! $gutIsFallback && ($gut['total'] === null || $gut['total'] > $page * 32))
+                || (! $goo['failed'] && ($goo['total'] === null || $goo['total'] > ($page - 1) * 20 + 20)),
+            'fallback' => $fallback,
         ];
     }
 

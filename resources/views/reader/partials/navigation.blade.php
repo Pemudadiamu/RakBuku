@@ -3,28 +3,24 @@
     $progressPercent = min(100, (int) round(100 * ($offset + $chunkSize) / max(1, $totalLength)));
 @endphp
 
-<nav class="mt-12 pt-8 border-t flex flex-wrap items-center justify-between gap-4 transition-colors"
-    x-bind:class="dark ? 'border-white/10' : 'border-ink/10'"
+<nav class="mt-12 pt-8 border-t border-ink/10 flex flex-wrap items-center justify-between gap-4"
     aria-label="Navigasi halaman baca">
 
     {{-- Previous Button --}}
     @if ($offset > 0)
         <a rel="prev"
             href="{{ $readerUrl }}?offset={{ max(0, $offset - $chunkSize) }}"
-            class="inline-flex items-center rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold border transition-all"
-            x-bind:class="dark ? 'border-white/20 bg-white/5 text-night-ink hover:bg-white/10' : 'border-ink/15 bg-surface text-ink hover:bg-canvas'">
+            class="inline-flex items-center rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold border border-ink/15 bg-surface text-ink hover:bg-canvas transition-all">
             Halaman Sebelumnya
         </a>
     @else
-        <span class="inline-flex items-center rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold opacity-35 select-none cursor-not-allowed border"
-            x-bind:class="dark ? 'border-white/10 text-night-ink' : 'border-ink/10 text-muted'">
+        <span class="inline-flex items-center rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold opacity-35 select-none cursor-not-allowed border border-ink/10 text-muted">
             Halaman Pertama
         </span>
     @endif
 
     {{-- Progress Percentage Indicator (Pre-calculated server side to avoid blank state) --}}
-    <div class="px-4 py-1.5 rounded-full text-xs font-bold border transition-colors"
-        x-bind:class="dark ? 'border-white/15 bg-white/5 text-night-ink/80' : 'border-ink/10 bg-canvas text-muted'">
+    <div class="px-4 py-1.5 rounded-full text-xs font-bold border border-ink/10 bg-canvas text-muted">
         <span>{{ $progressPercent }}% selesai dibaca</span>
     </div>
 
