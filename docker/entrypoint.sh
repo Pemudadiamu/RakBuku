@@ -14,10 +14,10 @@ if [ ! -f /app/.env ]; then
 APP_NAME=RakBuku
 APP_ENV=production
 APP_KEY=
-APP_DEBUG=true
+APP_DEBUG=false
 APP_URL=http://localhost:8000
 DB_CONNECTION=sqlite
-DB_DATABASE=/app/database/database.sqlite
+DB_DATABASE=/data/database.sqlite
 SESSION_DRIVER=database
 CACHE_STORE=database
 FILESYSTEM_DISK=local
@@ -26,18 +26,20 @@ EOF
     fi
 fi
 
-# 2. Ensure storage and database directories exist with full read/write permissions
-mkdir -p /app/storage/app/public \
-         /app/storage/app/private \
+# 2. Ensure storage and dedicated SQLite /data directory exist with read/write permissions
+DB_FILE="${DB_DATABASE:-/data/database.sqlite}"
+DB_DIR="$(dirname "$DB_FILE")"
+
+mkdir -p /app/storage/app/public/covers \
+         /app/storage/app/private/books \
          /app/storage/framework/cache/data \
          /app/storage/framework/sessions \
          /app/storage/framework/views \
          /app/storage/logs \
-         /app/database
+         "$DB_DIR"
 
-touch /app/database/database.sqlite
-chmod -R 777 /app/storage /app/database
-php artisan storage:link || true
+touch "$DB_FILE"
+chmod -R 777 /app/storage "$DB_DIR"
 
 # 3. Handle APP_KEY (guarantee it is never empty)
 if [ -z "$APP_KEY" ]; then
@@ -49,7 +51,6 @@ if [ -z "$APP_KEY" ]; then
     fi
     export APP_KEY="$ENV_KEY"
 else
-    # Sync provided APP_KEY into .env
     if grep -q "^APP_KEY=" /app/.env 2>/dev/null; then
         sed -i "s|^APP_KEY=.*|APP_KEY=${APP_KEY}|" /app/.env
     else
@@ -57,21 +58,25 @@ else
     fi
 fi
 
-# 4. Clear any stale caches before running migrations
+# 4. Recreate clean public/storage symlink for uploaded book covers
+rm -rf /app/public/storage
+php artisan storage:link || true
+
+# 5. Clear any stale caches before running migrations
 echo "==> Clearing cached configurations..."
 php artisan config:clear || true
 php artisan route:clear || true
 php artisan view:clear || true
 
-# 5. Run database migrations
+# 6. Run database migrations (always reads fresh /app/database/migrations from image)
 echo "==> Running database migrations..."
 php artisan migrate --force
 
-# 6. Seed essential database tables if empty
+# 7. Seed essential database tables if empty
 echo "==> Seeding essential data..."
 php artisan db:seed --force
 
-# 7. Optimize caches for production
+# 8. Optimize caches for production
 if [ "$APP_ENV" = "production" ]; then
     echo "==> Optimizing application caches..."
     php artisan config:cache || true

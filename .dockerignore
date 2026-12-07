@@ -9,7 +9,11 @@ tests
 .env.*
 !.env.example
 .vercel
+public/storage
 *.sqlite
 *.sqlite-journal
 *.sqlite-shm
 *.sqlite-wal
+Script_Presentasi_RakBuku.pdf
+PENJELASAN_WEB.md
+SKILL.md

@@ -38,6 +38,10 @@ RUN install-php-extensions \
     zip \
     opcache
 
+# Configure PHP limits for up to 20MB PDF/TXT community book uploads
+RUN printf "upload_max_filesize = 25M\npost_max_size = 30M\nmemory_limit = 256M\n" \
+    > /usr/local/etc/php/conf.d/rakbuku.ini
+
 WORKDIR /app
 
 # Copy application files and built dependencies
@@ -47,9 +51,9 @@ COPY --from=frontend /app/public/build /app/public/build
 # Ensure .env exists in container image
 RUN if [ ! -f /app/.env ] && [ -f /app/.env.example ]; then cp /app/.env.example /app/.env; fi
 
-# Copy startup entrypoint script
+# Copy startup entrypoint script (normalize LF line endings for Windows hosts)
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
 # Expose standard HTTP port
 EXPOSE 80
