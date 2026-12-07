@@ -6,13 +6,13 @@ services:
     container_name: rakbuku-app
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-8000}:80"
+      - "${APP_PORT:-6633}:6633"
     environment:
       APP_NAME: "RakBuku"
       APP_ENV: "${APP_ENV:-production}"
       APP_DEBUG: "${APP_DEBUG:-false}"
       APP_KEY: "${APP_KEY:-base64:q+XuxOl07oSh2yqVpVw6C9NlWVmbAAyrvHHpXYKAluQ=}"
-      APP_URL: "${APP_URL:-http://localhost:8000}"
+      APP_URL: "${APP_URL:-http://localhost:6633}"
       DB_CONNECTION: sqlite
       DB_DATABASE: /data/database.sqlite
       SESSION_DRIVER: database

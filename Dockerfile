@@ -24,8 +24,8 @@ RUN composer dump-autoload --optimize --no-dev --ignore-platform-req=php+
 # ==============================================================================
 FROM dunglas/frankenphp:1-php8.4-alpine AS runner
 
-# Set server name to HTTP for standalone container operation
-ENV SERVER_NAME="http://"
+# Set server name to HTTP port 6633 for standalone container operation
+ENV SERVER_NAME=":6633"
 ENV APP_ENV="production"
 ENV APP_DEBUG="false"
 
@@ -55,8 +55,8 @@ RUN if [ ! -f /app/.env ] && [ -f /app/.env.example ]; then cp /app/.env.example
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
-# Expose standard HTTP port
-EXPOSE 80
+# Expose HTTP port 6633
+EXPOSE 6633
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]

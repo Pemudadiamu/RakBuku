@@ -15,7 +15,7 @@ APP_NAME=RakBuku
 APP_ENV=production
 APP_KEY=
 APP_DEBUG=false
-APP_URL=http://localhost:8000
+APP_URL=http://localhost:6633
 DB_CONNECTION=sqlite
 DB_DATABASE=/data/database.sqlite
 SESSION_DRIVER=database
@@ -84,5 +84,5 @@ if [ "$APP_ENV" = "production" ]; then
     php artisan view:cache || true
 fi
 
-echo "==> RakBuku is ready! Starting web server on port 80..."
+echo "==> RakBuku is ready! Starting web server on port 6633..."
 exec "$@"
