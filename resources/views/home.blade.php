@@ -5,9 +5,11 @@
     {{-- Hero Section --}}
     <section class="mb-12 sm:mb-14 text-center py-10 sm:py-14 px-4 sm:px-8 rounded-3xl bg-surface border border-ink/10 shadow-xs relative overflow-hidden">
         <div class="relative max-w-2xl mx-auto">
-            <span class="inline-flex items-center rounded-full bg-lavender/25 text-ink px-3.5 py-1 text-xs font-bold mb-4 border border-lavender/50">
-                Perpustakaan Digital Terbuka &amp; Komunitas Baca
-            </span>
+            <img src="{{ asset('images/rakbuku-logo.png') }}?v=3"
+                alt="RakBuku"
+                width="360"
+                height="208"
+                class="h-32 sm:h-40 md:h-44 w-auto mx-auto mb-4 select-none">
 
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-ink tracking-tight mb-3">
                 Mau baca apa hari ini?
