@@ -101,6 +101,7 @@ class GoogleBooksService
                     'q' => $cleanQuery,
                     'limit' => $perPage,
                     'page' => $page,
+                    'fields' => 'key,title,author_name,cover_i,first_sentence,ebook_access,ia,id_project_gutenberg',
                 ]);
 
             if ($response->successful()) {
@@ -117,14 +118,54 @@ class GoogleBooksService
                     $coverUrl = $coverId
                         ? "https://covers.openlibrary.org/b/id/{$coverId}-M.jpg"
                         : null;
+                    $title = $doc['title'] ?? 'Tanpa Judul';
+                    $authors = $doc['author_name'] ?? ['Penulis'];
+                    $desc = isset($doc['first_sentence'][0]) ? (string) $doc['first_sentence'][0] : null;
+
+                    // Upgrade to full-text Gutenberg book when Open Library provides a Gutenberg ID
+                    $gutIds = $doc['id_project_gutenberg'] ?? [];
+                    $firstGutId = is_array($gutIds) ? ($gutIds[0] ?? null) : null;
+                    if ($firstGutId && ctype_digit((string) $firstGutId)) {
+                        $items[] = new BookData(
+                            source: 'gutendex',
+                            externalId: (string) $firstGutId,
+                            title: $title,
+                            authors: $authors,
+                            coverUrl: $coverUrl ?: "https://www.gutenberg.org/cache/epub/{$firstGutId}/pg{$firstGutId}.cover.medium.jpg",
+                            description: $desc,
+                            publisher: 'Project Gutenberg',
+                            textUrl: "https://www.gutenberg.org/ebooks/{$firstGutId}.txt.utf-8",
+                            availability: 'read_now',
+                        );
+                        continue;
+                    }
+
+                    // Upgrade to in-site Internet Archive flipbook when publicly readable
+                    $iaList = $doc['ia'] ?? [];
+                    $firstIa = is_array($iaList) ? ($iaList[0] ?? null) : null;
+                    if (($doc['ebook_access'] ?? '') === 'public' && is_string($firstIa) && $firstIa !== '') {
+                        $items[] = new BookData(
+                            source: 'archive',
+                            externalId: $firstIa,
+                            title: $title,
+                            authors: $authors,
+                            coverUrl: $coverUrl ?: "https://archive.org/services/img/{$firstIa}",
+                            description: $desc,
+                            publisher: 'Internet Archive',
+                            previewLink: "https://archive.org/details/{$firstIa}",
+                            webReaderLink: "https://archive.org/embed/{$firstIa}",
+                            availability: 'read_now',
+                        );
+                        continue;
+                    }
 
                     $items[] = new BookData(
                         source: 'google_books',
                         externalId: $workKey,
-                        title: $doc['title'] ?? 'Tanpa Judul',
-                        authors: $doc['author_name'] ?? ['Penulis'],
+                        title: $title,
+                        authors: $authors,
                         coverUrl: $coverUrl,
-                        description: isset($doc['first_sentence'][0]) ? (string) $doc['first_sentence'][0] : null,
+                        description: $desc,
                         availability: 'external',
                         previewLink: "https://openlibrary.org/works/{$workKey}"
                     );

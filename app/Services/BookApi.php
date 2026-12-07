@@ -59,7 +59,10 @@ class BookApi
             return null;
         }
 
-        $allowed = explode(',', (string) config('services.books.allowed_hosts'));
+        $allowed = array_unique(array_merge(
+            array_map('trim', explode(',', (string) config('services.books.allowed_hosts'))),
+            ['archive.org', 'id.wikisource.org']
+        ));
 
         if (! in_array(strtolower($parts['host'] ?? ''), $allowed, true)) {
             return null;

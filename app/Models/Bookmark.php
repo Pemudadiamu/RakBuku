@@ -28,6 +28,14 @@ class Bookmark extends Model
             return route('reader.google', ['id' => $this->external_id]);
         }
 
+        if ($this->source === 'archive') {
+            return route('reader.archive', ['id' => $this->external_id]);
+        }
+
+        if ($this->source === 'wikisource') {
+            return route('reader.wikisource', ['id' => $this->external_id, 'offset' => $this->location]);
+        }
+
         return route('reader.gutendex', ['id' => $this->external_id, 'offset' => $this->location]);
     }
 }

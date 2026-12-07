@@ -32,7 +32,13 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 mb-1">
                             <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky/25 text-ink border border-sky/50">
-                                {{ $item->source === 'local' ? 'Buku Lokal' : 'Gutenberg' }}
+                                {{ match ($item->source) {
+                                    'local' => 'Buku Lokal',
+                                    'archive' => 'Internet Archive',
+                                    'wikisource' => 'Wikisource ID',
+                                    'google_books' => 'Google Books',
+                                    default => 'Gutenberg',
+                                } }}
                             </span>
                             <span class="text-xs text-muted">
                                 Terakhir dibaca {{ $item->last_read_at->translatedFormat('d M Y, H:i') }}
@@ -41,7 +47,7 @@
                         <h3 class="font-bold text-sm text-ink truncate">{{ $display['title'] }}</h3>
                     </div>
 
-                    <a href="{{ $item->reader_url }}?offset={{ $item->progress }}"
+                    <a href="{{ $item->reader_url }}"
                         class="shrink-0 inline-flex items-center rounded-full bg-lavender px-4 py-2 text-xs font-bold text-ink hover:opacity-90 shadow-2xs transition-opacity">
                         Buka Lagi
                     </a>

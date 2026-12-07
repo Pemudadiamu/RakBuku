@@ -51,8 +51,8 @@
  class="w-full text-sm">
  </div>
  <div>
- <label for="file" class="block text-sm font-bold mb-1">Berkas buku <span class="font-normal text-muted">(.txt dulu, maks 20 MB)</span></label>
- <input id="file" name="file" type="file" accept=".txt"
+ <label for="file" class="block text-sm font-bold mb-1">Berkas buku <span class="font-normal text-muted">(.txt / .pdf, maks 20 MB)</span></label>
+ <input id="file" name="file" type="file" accept=".txt,.pdf"
  class="w-full text-sm">
  </div>
  </div>

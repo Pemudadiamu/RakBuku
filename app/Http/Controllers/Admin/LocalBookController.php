@@ -59,6 +59,7 @@ class LocalBookController extends Controller
         $book->update([
             ...$validated,
             ...$files,
+            'submission_status' => ! empty($validated['is_published']) ? 'approved' : $book->submission_status,
             'rights_confirmed_at' => $rightsConfirmed ? ($book->rights_confirmed_at ?? now()) : null,
         ]);
 

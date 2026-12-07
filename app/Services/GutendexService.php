@@ -30,7 +30,7 @@ class GutendexService
         }
 
         try {
-            $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
+            $response = Http::withOptions(BookApi::httpOptions())->timeout(min(BookApi::timeout(), 5))
                 ->get(config('services.books.gutendex_base').'/books/', ['page' => $page]);
 
             if ($response->successful()) {
@@ -39,6 +39,10 @@ class GutendexService
                     fn (array $book) => BookData::fromGutendex($book),
                     $data['results'] ?? []
                 );
+
+                foreach ($items as $item) {
+                    Cache::put('gutendex:book:'.$item->externalId, $item->toArray(), BookApi::cacheTtl());
+                }
 
                 $result = [
                     'items' => array_map(fn (BookData $item) => $item->toArray(), $items),
@@ -149,7 +153,7 @@ class GutendexService
         }
 
         try {
-            $response = Http::withOptions(BookApi::httpOptions())->timeout(BookApi::timeout())
+            $response = Http::withOptions(BookApi::httpOptions())->timeout(min(BookApi::timeout(), 5))
                 ->get(config('services.books.gutendex_base').'/books/', ['ids' => $id]);
 
             if ($response->successful()) {

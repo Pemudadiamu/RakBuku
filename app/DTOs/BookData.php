@@ -92,6 +92,11 @@ class BookData
             ?? $formats['text/plain']
             ?? null;
 
+        $summary = null;
+        if (! empty($book['summaries']) && is_array($book['summaries'])) {
+            $summary = implode("\n\n", array_filter($book['summaries'], 'is_string'));
+        }
+
         return new self(
             source: 'gutendex',
             externalId: (string) ($book['id'] ?? ''),
@@ -100,7 +105,7 @@ class BookData
                 fn (array $a) => $a['name'] ?? 'Tanpa penulis',
                 $book['authors'] ?? []
             ),
-            description: null, // fetched from gutenberg.org on the detail page
+            description: $summary ?: null,
             coverUrl: $formats['image/jpeg'] ?? null,
             publisher: 'Project Gutenberg',
             publishedDate: null,
@@ -168,6 +173,47 @@ class BookData
             'authors' => $this->authorsLabel(),
             'cover' => $this->coverUrl,
         ];
+    }
+
+    public static function fromLocalBook(\App\Models\LocalBook $book): self
+    {
+        return new self(
+            source: 'local',
+            externalId: $book->slug,
+            title: $book->title,
+            authors: $book->authors ?? [],
+            description: $book->description,
+            coverUrl: $book->cover_path ? asset('storage/'.$book->cover_path) : null,
+            publisher: $book->creator ? 'Kontribusi: '.$book->creator->name : 'Koleksi RakBuku',
+            publishedDate: $book->published_at?->format('Y'),
+            categories: $book->category ? [$book->category->name] : [],
+            language: $book->language ?: 'id',
+            availability: $book->isReadableInSite() ? 'read_now' : 'none',
+        );
+    }
+
+    public function sourceLabel(): string
+    {
+        return match ($this->source) {
+            'gutendex' => 'Gutenberg',
+            'archive' => 'Archive ID',
+            'wikisource' => 'Wikisource ID',
+            'local' => 'Karya Lokal',
+            default => 'Google',
+        };
+    }
+
+    public function detailUrl(): string
+    {
+        if ($this->source === 'local') {
+            return route('books.local.show', $this->externalId);
+        }
+
+        return route('books.external.show', [
+            'source' => $this->source,
+            'id' => $this->externalId,
+            'title' => $this->title,
+        ]);
     }
 
     public function actionLabel(): string

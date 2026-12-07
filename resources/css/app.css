@@ -38,3 +38,7 @@ body {
     outline: 2px solid var(--color-grape);
     outline-offset: 2px;
 }
+
+[x-cloak] {
+    display: none !important;
+}

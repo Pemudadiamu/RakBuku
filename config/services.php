@@ -45,7 +45,7 @@ return [
 
         'timeout' => env('BOOK_API_TIMEOUT', 4),
         'cache_ttl' => env('BOOK_API_CACHE_TTL', 1800),
-        'allowed_hosts' => env('ALLOWED_BOOK_HOSTS', 'gutendex.com,www.gutenberg.org,gutenberg.org,books.google.com,www.googleapis.com,www.mirrorservice.org,mirrorservice.org,openlibrary.org,covers.openlibrary.org'),
+        'allowed_hosts' => env('ALLOWED_BOOK_HOSTS', 'gutendex.com,www.gutenberg.org,gutenberg.org,books.google.com,www.googleapis.com,www.mirrorservice.org,mirrorservice.org,openlibrary.org,covers.openlibrary.org,archive.org,id.wikisource.org'),
     ],
 
 ];

@@ -38,7 +38,16 @@
                             </span>
                         </div>
                         <h3 class="font-bold text-sm text-ink truncate">
-                            {{ $bookmark->localBook?->title ?? 'Buku Gutenberg (ID: '.$bookmark->external_id.')' }}
+                            @if ($bookmark->localBook)
+                                {{ $bookmark->localBook->title }}
+                            @else
+                                {{ match ($bookmark->source) {
+                                    'wikisource' => 'Wikisource ID (ID: '.$bookmark->external_id.')',
+                                    'archive' => 'Internet Archive (ID: '.$bookmark->external_id.')',
+                                    'google_books' => 'Google Books (ID: '.$bookmark->external_id.')',
+                                    default => 'Buku Gutenberg (ID: '.$bookmark->external_id.')',
+                                } }}
+                            @endif
                         </h3>
                     </div>
 

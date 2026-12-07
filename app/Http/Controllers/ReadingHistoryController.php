@@ -11,7 +11,7 @@ class ReadingHistoryController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'source' => ['required', 'in:google_books,gutendex,local'],
+            'source' => ['required', 'in:google_books,gutendex,archive,wikisource,local'],
             'external_id' => ['nullable', 'string', 'max:255'],
             'local_book_id' => ['nullable', 'integer', 'exists:local_books,id'],
             'progress' => ['required', 'integer', 'min:0', 'max:20000000'],
@@ -41,6 +41,8 @@ class ReadingHistoryController extends Controller
                 'last_read_at' => now(),
             ]
         );
+
+        app(\App\Services\BadgeService::class)->syncFor($request->user());
 
         return response()->json(['ok' => true]);
     }

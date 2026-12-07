@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
+use App\Models\LocalBook;
 use App\Services\BookCatalogService;
 use Illuminate\Contracts\Database\Eloquent\Builder;
-use App\Models\LocalBook;
 use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
@@ -19,16 +20,17 @@ class HomeController extends Controller
             ? Auth::user()->readingHistories()->with('localBook')->latest('last_read_at')->limit(4)->get()
             : collect();
 
-        $categories = \App\Models\Category::withCount(['localBooks' => function (Builder $q) {
-            $q->where('is_published', true);
+        $categories = Category::withCount(['localBooks' => function (Builder $q) {
+            $q->where('is_published', true)->where('submission_status', 'approved');
         }])->orderBy('name')->get();
 
         return view('home', [
+            'indonesianBooks' => $this->catalog->indonesianPicks(5),
             'readable' => $this->catalog->popularReadable(10),
-            'curated' => $this->catalog->curated('fiction', 10),
+            'curated' => $this->catalog->curated('fiction', 5),
             'continue' => $continue,
             'categories' => $categories,
-            'localBooks' => LocalBook::where('is_published', true)->latest()->limit(4)->get(),
+            'localBooks' => LocalBook::publiclyVisible()->with(['category', 'creator'])->latest()->limit(6)->get(),
         ]);
     }
 }

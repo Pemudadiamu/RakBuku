@@ -27,7 +27,9 @@ EOF
 fi
 
 # 2. Ensure storage and database directories exist with full read/write permissions
-mkdir -p /app/storage/framework/cache/data \
+mkdir -p /app/storage/app/public \
+         /app/storage/app/private \
+         /app/storage/framework/cache/data \
          /app/storage/framework/sessions \
          /app/storage/framework/views \
          /app/storage/logs \
@@ -35,6 +37,7 @@ mkdir -p /app/storage/framework/cache/data \
 
 touch /app/database/database.sqlite
 chmod -R 777 /app/storage /app/database
+php artisan storage:link || true
 
 # 3. Handle APP_KEY (guarantee it is never empty)
 if [ -z "$APP_KEY" ]; then

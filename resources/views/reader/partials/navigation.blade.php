@@ -1,4 +1,4 @@
-{{-- Reader Pagination Navigation (Clean, no unnecessary symbols) --}}
+{{-- Reader Pagination Navigation with Page X of Y + Jump to Page --}}
 @php
     $progressPercent = min(100, (int) round(100 * ($offset + $chunkSize) / max(1, $totalLength)));
 @endphp
@@ -19,9 +19,23 @@
         </span>
     @endif
 
-    {{-- Progress Percentage Indicator (Pre-calculated server side to avoid blank state) --}}
-    <div class="px-4 py-1.5 rounded-full text-xs font-bold border border-ink/10 bg-canvas text-muted">
-        <span>{{ $progressPercent }}% selesai dibaca</span>
+    {{-- Center: Progress + Jump Page --}}
+    <div class="flex flex-wrap items-center justify-center gap-2">
+        <div class="px-3.5 py-1.5 rounded-full text-xs font-bold border border-ink/10 bg-canvas text-muted">
+            Hal. {{ $currentPage }} / {{ $totalPages }} ({{ $progressPercent }}%)
+        </div>
+
+        @if ($totalPages > 1)
+            <form action="{{ $readerUrl }}" method="GET" class="inline-flex items-center gap-1.5">
+                <label for="jump-page" class="sr-only">Lompat ke halaman</label>
+                <select id="jump-page" name="page" onchange="this.form.submit()"
+                    class="rounded-full bg-surface border border-ink/15 px-3 py-1.5 text-xs font-bold text-ink cursor-pointer">
+                    @for ($p = 1; $p <= $totalPages; $p++)
+                        <option value="{{ $p }}" @selected($p === $currentPage)>Lompat: Hal. {{ $p }}</option>
+                    @endfor
+                </select>
+            </form>
+        @endif
     </div>
 
     {{-- Next Button --}}

@@ -1,21 +1,49 @@
-{{-- Book Details Partial (Taste Skill & Casual Pastel) --}}
+{{-- Book Details Partial --}}
 <div>
-    {{-- Provider Badge --}}
-    <div class="flex items-center gap-2 mb-3">
+    {{-- Provider & Availability Badges --}}
+    <div class="flex flex-wrap items-center gap-2 mb-3">
         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-canvas border border-ink/10 text-grape">
-            {{ $book->source === 'gutendex' ? 'Project Gutenberg' : 'Google Books' }}
+            {{ match ($book->source) {
+                'gutendex' => 'Project Gutenberg',
+                'archive' => 'Internet Archive',
+                'wikisource' => 'Wikisource Bahasa Indonesia',
+                default => 'Google Books / Open Library',
+            } }}
         </span>
 
-        @if ($book->availability === 'read_now')
+        @if ($book->availability === 'read_now' || (isset($communityContribution) && $communityContribution))
             <span class="inline-flex items-center rounded-full bg-sage/35 text-ink border border-sage/60 px-3 py-1 text-xs font-bold">
-                Teks Penuh Tersedia
+                Bisa Dibaca di Web
             </span>
         @elseif ($book->availability === 'preview')
             <span class="inline-flex items-center rounded-full bg-butter/40 text-ink border border-butter/70 px-3 py-1 text-xs font-bold">
                 Pratinjau Terbatas
             </span>
+        @else
+            <span class="inline-flex items-center rounded-full bg-sky/30 text-ink border border-sky/60 px-3 py-1 text-xs font-bold">
+                Terbuka untuk Kontribusi Bacaan
+            </span>
+        @endif
+
+        @if (isset($avgRating) && $avgRating !== null)
+            <span class="inline-flex items-center rounded-full bg-butter/50 text-ink border border-butter px-3 py-1 text-xs font-bold">
+                Rating {{ number_format($avgRating, 1) }} / 5
+            </span>
         @endif
     </div>
+
+    {{-- Approved Community Contribution Credit --}}
+    @if (isset($communityContribution) && $communityContribution)
+        <div class="mb-5 rounded-2xl bg-sage/25 border border-sage/70 p-4 text-xs sm:text-sm text-ink flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span>Naskah bacaan buku ini dilengkapi oleh <strong>{{ $communityContribution->creator?->name ?? 'Komunitas' }}</strong> dan telah divalidasi Admin.</span>
+                <x-user-badge :user="$communityContribution->creator" />
+            </div>
+            <a href="{{ route('reader.local', $communityContribution->id) }}" class="rounded-full bg-sage px-3.5 py-1 text-xs font-bold text-ink hover:opacity-90">
+                Buka Bacaan
+            </a>
+        </div>
+    @endif
 
     {{-- Title and Authors --}}
     <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-ink tracking-tight mb-2 leading-tight">
@@ -65,12 +93,12 @@
         <div class="rounded-2xl bg-canvas/60 border border-ink/10 p-3">
             <span class="block text-[11px] font-bold text-muted uppercase tracking-wider mb-0.5">Akses Baca</span>
             <span class="font-bold text-sm text-ink">
-                @if ($book->availability === 'read_now')
-                    <span class="text-emerald-700">Online Langsung</span>
+                @if ($book->availability === 'read_now' || (isset($communityContribution) && $communityContribution))
+                    Online Langsung
                 @elseif ($book->availability === 'preview')
-                    <span class="text-amber-700">Pratinjau</span>
+                    Pratinjau
                 @else
-                    <span class="text-muted">Katalog Saja</span>
+                    Katalog / Kontribusi
                 @endif
             </span>
         </div>
@@ -82,9 +110,10 @@
             <h2 class="text-xs font-bold text-muted uppercase tracking-wider mb-2.5">Topik &amp; Kategori</h2>
             <div class="flex flex-wrap gap-2">
                 @foreach (array_slice($book->categories, 0, 8) as $subject)
-                    <span class="rounded-full bg-lavender/25 border border-lavender/40 px-3 py-1 text-xs font-bold text-grape">
+                    <a href="{{ route('books.search', ['q' => $subject]) }}"
+                        class="rounded-full bg-lavender/25 border border-lavender/40 px-3 py-1 text-xs font-bold text-ink hover:bg-lavender/50 transition-colors">
                         {{ $subject }}
-                    </span>
+                    </a>
                 @endforeach
             </div>
         </div>
@@ -102,6 +131,8 @@
                 <p>Belum ada ringkasan sinopsis untuk buku ini dari penyedia katalog.</p>
                 @if($book->availability === 'read_now')
                     <p class="mt-1 font-semibold text-grape">Kamu bisa langsung membuka dan membaca seluruh isi bukunya melalui tombol "Baca Sekarang".</p>
+                @else
+                    <p class="mt-1 font-semibold text-grape">Punya naskah bebas hak cipta untuk buku ini? Kamu bisa mengirimkannya lewat tombol "Kontribusikan Naskah Bacaan" untuk divalidasi Admin.</p>
                 @endif
             </div>
         @endif

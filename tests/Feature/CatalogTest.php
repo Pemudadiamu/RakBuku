@@ -33,6 +33,8 @@ class CatalogTest extends TestCase
                 ],
                 'accessInfo' => ['viewability' => 'NO_PAGES'],
             ]]]),
+            'archive.org/*' => Http::response(['response' => ['numFound' => 0, 'docs' => []]]),
+            'id.wikisource.org/*' => Http::response(['query' => ['search' => []]]),
         ]);
 
         $this->get(route('home'))->assertOk();

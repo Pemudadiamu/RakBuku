@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\CommunityPost;
 use App\Models\Favorite;
 use App\Models\LocalBook;
 use App\Models\User;
-use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -15,11 +16,18 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'stats' => [
                 'books' => LocalBook::count(),
-                'published' => LocalBook::where('is_published', true)->count(),
-                'categories' => \App\Models\Category::count(),
+                'published' => LocalBook::publiclyVisible()->count(),
+                'pending' => LocalBook::where('submission_status', 'pending')->count(),
+                'categories' => Category::count(),
                 'users' => User::count(),
+                'community' => CommunityPost::count(),
                 'favorites' => Favorite::count(),
             ],
+            'pendingSubmissions' => LocalBook::with(['category', 'creator'])
+                ->where('submission_status', 'pending')
+                ->latest()
+                ->limit(5)
+                ->get(),
             'recentBooks' => LocalBook::with('category')->latest()->limit(5)->get(),
         ]);
     }

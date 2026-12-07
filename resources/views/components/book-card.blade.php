@@ -6,10 +6,9 @@
         'title' => $book->title,
         'authors' => $book->authorsLabel(),
         'cover' => $book->coverUrl,
-        'detail' => route('books.external.show', ['source' => $book->source, 'id' => $book->externalId, 'title' => $book->title]),
-        'source' => $book->source,
+        'detail' => $book->detailUrl(),
+        'sourceLabel' => $book->sourceLabel(),
         'availability' => $book->availability,
-        'action' => $book->actionLabel(),
     ];
 @endphp
 
@@ -22,7 +21,7 @@
                 loading="lazy"
                 onerror="this.onerror=null; this.parentElement.classList.add('flex', 'items-center', 'justify-center', 'p-4', 'text-center'); this.parentElement.innerHTML='<div class=\'flex flex-col items-center gap-1.5 text-muted\'><span class=\'text-xs font-semibold line-clamp-2 leading-tight\'>' + @js($card['title']) + '</span></div>';">
         @else
-            <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-lavender/15 to-canvas select-none">
+            <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-canvas/60 select-none">
                 <span class="text-xs font-bold text-ink/75 line-clamp-3 leading-snug px-1">{{ $card['title'] }}</span>
             </div>
         @endif
@@ -30,8 +29,8 @@
         {{-- Source Tag Overlay --}}
         @if($showSource)
             <div class="absolute top-2.5 right-2.5">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide backdrop-blur-md bg-surface/90 text-ink/80 shadow-2xs border border-ink/10">
-                    {{ $card['source'] === 'gutendex' ? 'Gutenberg' : 'Google' }}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide backdrop-blur-md bg-surface/90 text-ink shadow-2xs border border-ink/10">
+                    {{ $card['sourceLabel'] }}
                 </span>
             </div>
         @endif
@@ -48,7 +47,7 @@
 
         <p class="text-xs text-muted line-clamp-1 mt-1">{{ $card['authors'] }}</p>
 
-        {{-- Card Footer / Action Badge (Clean text, no symbols) --}}
+        {{-- Card Footer / Action Badge --}}
         <div class="mt-auto pt-3.5 flex items-center justify-between gap-2 border-t border-ink/5">
             @if($card['availability'] === 'read_now')
                 <span class="inline-flex items-center rounded-full bg-sage/35 text-ink border border-sage/60 px-2.5 py-1 text-[11px] font-bold">

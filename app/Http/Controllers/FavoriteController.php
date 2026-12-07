@@ -13,7 +13,7 @@ class FavoriteController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'source' => ['required', 'in:google_books,gutendex,local'],
+            'source' => ['required', 'in:google_books,gutendex,archive,wikisource,local'],
             'external_id' => ['nullable', 'string', 'max:255'],
             'local_book_id' => ['nullable', 'integer', 'exists:local_books,id'],
             'title' => ['nullable', 'string', 'max:300'],
@@ -40,6 +40,8 @@ class FavoriteController extends Controller
                 ],
             ]
         );
+
+        app(\App\Services\BadgeService::class)->syncFor($request->user());
 
         return back()->with('status', $favorite->wasRecentlyCreated
             ? 'Ditambahkan ke favorit. Yaz!'
